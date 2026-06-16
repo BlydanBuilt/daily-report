@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>Blydan Construction – Daily Field Report</title>
+<style>
+  :root {
+    --navy: #1B3A5C;
+    --orange: #F5A623;
+    --light: #F2F2F2;
+    --border: #CCCCCC;
+    --text: #222222;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+         background: #EBEBEB; color: var(--text); font-size: 16px; }
+
+  /* HEADER */
+  .header { background: var(--navy); color: white; padding: 18px 16px 14px;
+            text-align: center; position: sticky; top: 0; z-index: 100;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+  .header h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: .5px; }
+  .header p  { font-size: 0.78rem; opacity: 0.75; margin-top: 3px; }
+
+  /* PROGRESS BAR */
+  .progress-bar { height: 4px; background: rgba(255,255,255,0.2); }
+  .progress-fill { height: 4px; background: var(--orange);
+                   transition: width 0.3s ease; width: 0%; }
+
+  /* PAGE */
+  .page { display: none; padding: 16px 14px calc(100px + env(safe-area-inset-bottom)); max-width: 600px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* SECTION */
+  .section-title { background: var(--navy); color: white;
+                   font-size: 0.75rem; font-weight: 700; letter-spacing: 1px;
+                   padding: 8px 12px; border-radius: 6px 6px 0 0; margin-top: 20px;
+                   text-transform: uppercase; }
+  .section-body { background: white; border: 1px solid var(--border);
+                  border-top: none; border-radius: 0 0 6px 6px;
+                  padding: 14px 12px; }
+
+  /* FIELDS */
+  .field-row { display: flex; gap: 10px; margin-bottom: 12px; }
+  .field { flex: 1; }
+  .field label { display: block; font-size: 0.72rem; font-weight: 700;
+                 color: #555; text-transform: uppercase; letter-spacing: .4px;
+                 margin-bottom: 5px; }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 11px 10px; border: 1.5px solid var(--border);
+    border-radius: 6px; font-size: 16px; color: var(--text);
+    background: var(--light); -webkit-appearance: none; appearance: none;
+    transition: border-color .2s; }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; border-color: var(--navy); background: white; }
+  .field textarea { resize: vertical; min-height: 70px; }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23888' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+           background-repeat: no-repeat; background-position: right 12px center;
+           padding-right: 32px; }
+
+  /* REPEATING ROWS (manpower, work, etc.) */
+  .row-block { background: white; border: 1px solid var(--border);
+               border-top: none; border-radius: 0 0 6px 6px; }
+  .rep-row { padding: 12px; border-bottom: 1px solid var(--border); }
+  .rep-row:last-child { border-bottom: none; }
+  .rep-row .row-num { display: inline-block; width: 22px; height: 22px;
+                      background: var(--orange); color: white; border-radius: 50%;
+                      text-align: center; line-height: 22px; font-size: 0.72rem;
+                      font-weight: 700; margin-bottom: 8px; }
+  .add-row-btn { display: block; width: 100%; padding: 11px;
+                 background: var(--light); border: 1.5px dashed var(--border);
+                 border-radius: 0 0 6px 6px; color: var(--navy); font-size: 0.9rem;
+                 font-weight: 600; cursor: pointer; text-align: center; }
+  .add-row-btn:active { background: #E0E0E0; }
+
+  /* BOTTOM NAV */
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0;
+                background: white; border-top: 1px solid var(--border);
+                padding: 12px 16px env(safe-area-inset-bottom); display: flex; gap: 10px;
+                max-width: 600px; margin: 0 auto; z-index: 100; }
+  .bottom-nav { left: 50%; transform: translateX(-50%); width: 100%; max-width: 600px; }
+  .btn { flex: 1; padding: 14px; border-radius: 8px; font-size: 1rem;
+         font-weight: 700; border: none; cursor: pointer; }
+  .btn-back  { background: var(--light); color: var(--navy); }
+  .btn-next  { background: var(--navy); color: white; }
+  .btn-send  { background: var(--orange); color: white; }
+  .btn:active { opacity: 0.85; }
+
+  /* PAGE INDICATOR */
+  .page-indicator { text-align: center; font-size: 0.75rem; color: #888;
+                    padding: 10px 0 4px; }
+
+  /* PHOTO SECTION */
+  .photo-note { background: #FFF8EC; border: 1px solid var(--orange);
+                border-radius: 6px; padding: 12px; margin-top: 8px;
+                font-size: 0.85rem; color: #7A4F00; line-height: 1.5; }
+  .photo-note strong { display: block; margin-bottom: 4px; }
+
+  /* REVIEW PAGE */
+  .review-section { background: white; border: 1px solid var(--border);
+                    border-radius: 6px; padding: 14px; margin-top: 12px; }
+  .review-section h3 { font-size: 0.78rem; font-weight: 700; color: var(--navy);
+                       text-transform: uppercase; letter-spacing: .8px; margin-bottom: 8px; }
+  .review-row { display: flex; justify-content: space-between;
+                font-size: 0.85rem; padding: 5px 0; border-bottom: 1px solid #F0F0F0; }
+  .review-row:last-child { border-bottom: none; }
+  .review-label { color: #888; flex: 0 0 45%; }
+  .review-value { font-weight: 600; text-align: right; flex: 1; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>BLYDAN CONSTRUCTION</h1>
+  <p>Daily Field Report</p>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+</div>
+
+<div class="page-indicator" id="pageIndicator">Page 1 of 6</div>
+
+<!-- PAGE 1: PROJECT INFO + WEATHER -->
+<div class="page active" id="page1">
+  <div class="section-title">Project Information</div>
+  <div class="section-body">
+    <div class="field-row">
+      <div class="field" style="flex:2">
+        <label>Project Name</label>
+        <input type="text" id="projectName" placeholder="e.g. Main St Renovation" autocorrect="off" autocapitalize="words"/>
+      </div>
+      <div class="field" style="flex:1">
+        <label>Job #</label>
+        <input type="text" id="jobNumber" placeholder="e.g. 2024-042" autocorrect="off" autocapitalize="none"/>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Location / Address</label>
+        <input type="text" id="location" placeholder="Site address" autocorrect="off" autocapitalize="words"/>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="reportDate"/>
+      </div>
+      <div class="field">
+        <label>% Complete</label>
+        <input type="text" id="pctComplete" placeholder="e.g. 45%" autocorrect="off" autocapitalize="none"/>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Foreman</label>
+        <input type="text" id="foreman" placeholder="Name" autocorrect="off" autocapitalize="words"/>
+      </div>
+      <div class="field">
+        <label>Superintendent</label>
+        <input type="text" id="super" placeholder="Name" autocorrect="off" autocapitalize="words"/>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Owner / Client</label>
+        <input type="text" id="owner" placeholder="Client name" autocorrect="off" autocapitalize="words"/>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:20px">Weather & Site Conditions</div>
+  <div class="section-body">
+    <div class="field-row">
+      <div class="field">
+        <label>Morning Temp (°F)</label>
+        <input type="number" id="tempAM" placeholder="72"/>
+      </div>
+      <div class="field">
+        <label>Afternoon Temp (°F)</label>
+        <input type="number" id="tempPM" placeholder="85"/>
+      </div>
+      <div class="field">
+        <label>Conditions</label>
+        <select id="conditions">
+          <option value="">Select</option>
+          <option>Clear</option><option>Partly Cloudy</option>
+          <option>Overcast</option><option>Rain</option>
+          <option>Thunderstorm</option><option>Wind</option><option>Snow</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Weather Delay?</label>
+        <select id="weatherDelay">
+          <option value="No">No</option><option value="Yes">Yes</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Hours Lost</label>
+        <input type="number" id="hoursLost" placeholder="0"/>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Site Notes</label>
+        <textarea id="siteNotes" placeholder="Any access issues or general site observations…"></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 2: MANPOWER -->
+<div class="page" id="page2">
+  <div class="section-title">Manpower on Site</div>
+  <div class="row-block" id="manpowerRows">
+    <!-- rows injected by JS -->
+  </div>
+  <button class="add-row-btn" onclick="addRow('manpower')">+ Add Crew Member</button>
+</div>
+
+<!-- PAGE 3: WORK COMPLETED -->
+<div class="page" id="page3">
+  <div class="section-title">Work Completed Today</div>
+  <div class="row-block" id="workRows">
+    <!-- rows injected by JS -->
+  </div>
+  <button class="add-row-btn" onclick="addRow('work')">+ Add Activity</button>
+</div>
+
+<!-- PAGE 4: EQUIPMENT + MATERIALS + ISSUES -->
+<div class="page" id="page4">
+  <div class="section-title">Equipment on Site</div>
+  <div class="section-body">
+    <div class="field">
+      <textarea id="equipment" placeholder="List equipment on site today, one per line…" style="min-height:90px"></textarea>
+    </div>
+  </div>
+
+  <div class="section-title">Materials Delivered / Used</div>
+  <div class="section-body">
+    <div class="field">
+      <textarea id="materials" placeholder="List materials delivered or used today…" style="min-height:90px"></textarea>
+    </div>
+  </div>
+
+  <div class="section-title">Issues, Delays & Safety</div>
+  <div class="row-block" id="issueRows"></div>
+  <button class="add-row-btn" onclick="addRow('issue')">+ Add Issue / Observation</button>
+</div>
+
+<!-- PAGE 5: PHOTOS -->
+<div class="page" id="page5">
+  <div class="section-title">Photo Log (CompanyCam)</div>
+  <div class="section-body">
+    <div class="photo-note">
+      <strong>📸 How to attach photos:</strong>
+      After tapping <strong>Send Report</strong>, your email app will open with the report filled in.
+      Before sending, tap the <strong>attachment icon</strong> in your email app and attach your
+      CompanyCam photos directly to the email.
+    </div>
+    <div class="field-row" style="margin-top:14px">
+      <div class="field">
+        <label>Photo Captions / Notes</label>
+        <textarea id="photoCaptions" placeholder="Describe the photos you're attaching, one per line…" style="min-height:120px"></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 6: NEXT DAY + SIGN-OFF -->
+<div class="page" id="page6">
+  <div class="section-title">Plan for Next Day</div>
+  <div class="row-block" id="nextDayRows"></div>
+  <button class="add-row-btn" onclick="addRow('nextday')">+ Add Planned Task</button>
+
+  <div class="section-title" style="margin-top:20px">Sign-Off</div>
+  <div class="section-body">
+    <div class="field-row">
+      <div class="field">
+        <label>Foreman Name (Print)</label>
+        <input type="text" id="sigName" placeholder="Full name" autocorrect="off" autocapitalize="words"/>
+      </div>
+      <div class="field">
+        <label>Time Submitted</label>
+        <input type="time" id="sigTime"/>
+      </div>
+    </div>
+    <div class="field">
+      <label>Additional Notes</label>
+      <textarea id="additionalNotes" placeholder="Anything else to report…"></textarea>
+    </div>
+  </div>
+</div>
+
+
+<!-- SUCCESS SCREEN -->
+<div class="page" id="pageSuccess">
+  <div style="text-align:center; padding: 40px 20px;">
+    <div style="font-size:4rem; margin-bottom:16px;">📋</div>
+    <h2 style="color:var(--navy); font-size:1.4rem; margin-bottom:10px;">Report Ready!</h2>
+    <p style="color:#555; font-size:0.95rem; line-height:1.6; margin-bottom:24px;">
+      Tap the button below to open your email app.<br/>
+      Your report will be pre-filled and ready to send.<br/>
+      <strong>Attach any CompanyCam photos before hitting Send.</strong>
+    </p>
+    <button id="mailtoBtn" onclick="openMailto()" style="
+      display:block; background:var(--navy); color:white; border:none;
+      padding:16px 36px; border-radius:8px; font-size:1rem;
+      font-weight:700; cursor:pointer; width:100%; max-width:320px; margin:0 auto 16px;">
+      📧 Open Email App
+    </button>
+    <button onclick="resetForm()" style="
+      background:var(--light); color:var(--navy); border:2px solid var(--border);
+      padding:14px 36px; border-radius:8px; font-size:1rem;
+      font-weight:700; cursor:pointer; width:100%; max-width:320px;">
+      Start New Report
+    </button>
+    <p style="margin-top:20px; font-size:0.78rem; color:#999;">
+      Bookmark this page to use it every day
+    </p>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav" id="bottomNav">
+  <button class="btn btn-back" id="btnBack" onclick="navigate(-1)" style="display:none">← Back</button>
+  <button class="btn btn-next" id="btnNext" onclick="navigate(1)">Next →</button>
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────
+let currentPage = 1;
+const totalPages = 6;
+
+const state = {
+  manpower: [emptyManpower(), emptyManpower(), emptyManpower()],
+  work:     [emptyWork(), emptyWork(), emptyWork()],
+  issue:    [emptyIssue()],
+  nextday:  [emptyNextDay(), emptyNextDay(), emptyNextDay()],
+};
+
+function emptyManpower() { return {name:'', trade:'', hours:'', sub:''}; }
+function emptyWork()     { return {activity:'', location:'', status:''}; }
+function emptyIssue()    { return {type:'', description:'', action:'', reportedTo:''}; }
+function emptyNextDay()  { return {task:'', crew:'', priority:''}; }
+
+// Pre-fill today's date
+document.addEventListener('DOMContentLoaded', () => {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('reportDate').value = today;
+  const now = new Date();
+  document.getElementById('sigTime').value =
+    String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  renderAll();
+  updateNav();
+});
+
+// ── Renderers ─────────────────────────────────────────────────────────────
+function renderAll() {
+  renderManpower();
+  renderWork();
+  renderIssues();
+  renderNextDay();
+}
+
+function renderManpower() {
+  const c = document.getElementById('manpowerRows');
+  c.innerHTML = state.manpower.map((r,i) => `
+    <div class="rep-row">
+      <span class="row-num">${i+1}</span>
+      <div class="field-row">
+        <div class="field" style="flex:2">
+          <label>Name</label>
+          <input type="text" value="${r.name}" placeholder="Crew member name"
+            oninput="state.manpower[${i}].name=this.value"/>
+        </div>
+        <div class="field" style="flex:2">
+          <label>Trade / Role</label>
+          <input type="text" value="${r.trade}" placeholder="e.g. Carpenter"
+            oninput="state.manpower[${i}].trade=this.value"/>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Hrs Worked</label>
+          <input type="number" value="${r.hours}" placeholder="8"
+            oninput="state.manpower[${i}].hours=this.value"/>
+        </div>
+        <div class="field" style="flex:2">
+          <label>Subcontractor</label>
+          <input type="text" value="${r.sub}" placeholder="Company / Self"
+            oninput="state.manpower[${i}].sub=this.value"/>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function renderWork() {
+  const c = document.getElementById('workRows');
+  c.innerHTML = state.work.map((r,i) => `
+    <div class="rep-row">
+      <span class="row-num">${i+1}</span>
+      <div class="field-row">
+        <div class="field">
+          <label>Activity / Description</label>
+          <textarea placeholder="Describe work completed…"
+            oninput="state.work[${i}].activity=this.value">${r.activity}</textarea>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Location on Site</label>
+          <input type="text" value="${r.location}" placeholder="e.g. North wall, Unit 4"
+            oninput="state.work[${i}].location=this.value"/>
+        </div>
+        <div class="field">
+          <label>Status</label>
+          <select onchange="state.work[${i}].status=this.value">
+            <option value="" ${!r.status?'selected':''}>Select</option>
+            <option ${r.status==='In Progress'?'selected':''}>In Progress</option>
+            <option ${r.status==='Complete'?'selected':''}>Complete</option>
+            <option ${r.status==='On Hold'?'selected':''}>On Hold</option>
+          </select>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function renderIssues() {
+  const c = document.getElementById('issueRows');
+  c.innerHTML = state.issue.map((r,i) => `
+    <div class="rep-row">
+      <span class="row-num">${i+1}</span>
+      <div class="field-row">
+        <div class="field">
+          <label>Type</label>
+          <select onchange="state.issue[${i}].type=this.value">
+            <option value="" ${!r.type?'selected':''}>Select</option>
+            <option ${r.type==='Issue'?'selected':''}>Issue</option>
+            <option ${r.type==='Delay'?'selected':''}>Delay</option>
+            <option ${r.type==='Safety'?'selected':''}>Safety</option>
+            <option ${r.type==='RFI'?'selected':''}>RFI</option>
+            <option ${r.type==='Change Order'?'selected':''}>Change Order</option>
+          </select>
+        </div>
+        <div class="field" style="flex:2">
+          <label>Reported To</label>
+          <input type="text" value="${r.reportedTo}" placeholder="Name / Role"
+            oninput="state.issue[${i}].reportedTo=this.value"/>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Description</label>
+          <textarea placeholder="Describe the issue…"
+            oninput="state.issue[${i}].description=this.value">${r.description}</textarea>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Action Taken / Needed</label>
+          <textarea placeholder="What was done or needs to happen…"
+            oninput="state.issue[${i}].action=this.value">${r.action}</textarea>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function renderNextDay() {
+  const c = document.getElementById('nextDayRows');
+  c.innerHTML = state.nextday.map((r,i) => `
+    <div class="rep-row">
+      <span class="row-num">${i+1}</span>
+      <div class="field-row">
+        <div class="field" style="flex:3">
+          <label>Planned Activity</label>
+          <input type="text" value="${r.task}" placeholder="Task description"
+            oninput="state.nextday[${i}].task=this.value"/>
+        </div>
+        <div class="field">
+          <label>Priority</label>
+          <select onchange="state.nextday[${i}].priority=this.value">
+            <option value="" ${!r.priority?'selected':''}>—</option>
+            <option ${r.priority==='High'?'selected':''}>High</option>
+            <option ${r.priority==='Medium'?'selected':''}>Medium</option>
+            <option ${r.priority==='Low'?'selected':''}>Low</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Crew / Resources Needed</label>
+          <input type="text" value="${r.crew}" placeholder="Who / what is needed"
+            oninput="state.nextday[${i}].crew=this.value"/>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function addRow(type) {
+  if (type === 'manpower') { state.manpower.push(emptyManpower()); renderManpower(); }
+  if (type === 'work')     { state.work.push(emptyWork());         renderWork(); }
+  if (type === 'issue')    { state.issue.push(emptyIssue());       renderIssues(); }
+  if (type === 'nextday')  { state.nextday.push(emptyNextDay());   renderNextDay(); }
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────
+function navigate(dir) {
+  if (dir === 1 && currentPage === totalPages) { sendReport(); return; }
+  document.getElementById('page' + currentPage).classList.remove('active');
+  currentPage = Math.max(1, Math.min(totalPages, currentPage + dir));
+  document.getElementById('page' + currentPage).classList.add('active');
+  window.scrollTo(0, 0);
+  updateNav();
+}
+
+function updateNav() {
+  const back = document.getElementById('btnBack');
+  const next = document.getElementById('btnNext');
+  back.style.display = currentPage > 1 ? 'block' : 'none';
+  next.textContent   = currentPage === totalPages ? '📧 Send Report' : 'Next →';
+  next.className     = currentPage === totalPages ? 'btn btn-send' : 'btn btn-next';
+  document.getElementById('pageIndicator').textContent = `Page ${currentPage} of ${totalPages}`;
+  document.getElementById('progressFill').style.width = (currentPage / totalPages * 100) + '%';
+}
+
+// ── Email builder ─────────────────────────────────────────────────────────
+function v(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+function line(label, val) { return val ? `${label}: ${val}\n` : ''; }
+
+function sendReport() {
+  const date   = v('reportDate') || '(not set)';
+  const project = v('projectName') || '(not set)';
+
+  let body = '';
+  body += `BLYDAN CONSTRUCTION — DAILY FIELD REPORT\n`;
+  body += `${'='.repeat(50)}\n\n`;
+  body += line('Date',          date);
+  body += line('Project',       project);
+  body += line('Job #',         v('jobNumber'));
+  body += line('Location',      v('location'));
+  body += line('Foreman',       v('foreman'));
+  body += line('Superintendent',v('super'));
+  body += line('Client',        v('owner'));
+  body += line('% Complete',    v('pctComplete'));
+
+  body += `\nWEATHER & SITE CONDITIONS\n${'-'.repeat(30)}\n`;
+  body += line('Morning Temp',  v('tempAM') ? v('tempAM') + '°F' : '');
+  body += line('Afternoon Temp',v('tempPM') ? v('tempPM') + '°F' : '');
+  body += line('Conditions',    v('conditions'));
+  body += line('Weather Delay', v('weatherDelay'));
+  body += line('Hours Lost',    v('hoursLost') && v('hoursLost') !== '0' ? v('hoursLost') + ' hrs' : '');
+  body += line('Site Notes',    v('siteNotes'));
+
+  body += `\nMANPOWER ON SITE\n${'-'.repeat(30)}\n`;
+  state.manpower.filter(r => r.name).forEach((r, i) => {
+    body += `${i+1}. ${r.name} | ${r.trade} | ${r.hours} hrs${r.sub ? ' | ' + r.sub : ''}\n`;
+  });
+
+  body += `\nWORK COMPLETED TODAY\n${'-'.repeat(30)}\n`;
+  state.work.filter(r => r.activity).forEach((r, i) => {
+    body += `${i+1}. ${r.activity}\n`;
+    if (r.location) body += `   Location: ${r.location}\n`;
+    if (r.status)   body += `   Status: ${r.status}\n`;
+  });
+
+  body += `\nEQUIPMENT ON SITE\n${'-'.repeat(30)}\n`;
+  body += (v('equipment') || '(none listed)') + '\n';
+
+  body += `\nMATERIALS DELIVERED / USED\n${'-'.repeat(30)}\n`;
+  body += (v('materials') || '(none listed)') + '\n';
+
+  const issues = state.issue.filter(r => r.type || r.description);
+  if (issues.length) {
+    body += `\nISSUES, DELAYS & SAFETY\n${'-'.repeat(30)}\n`;
+    issues.forEach((r, i) => {
+      body += `${i+1}. [${r.type || 'Note'}] ${r.description}\n`;
+      if (r.action)     body += `   Action: ${r.action}\n`;
+      if (r.reportedTo) body += `   Reported To: ${r.reportedTo}\n`;
+    });
+  }
+
+  const captions = v('photoCaptions');
+  if (captions) {
+    body += `\nPHOTO LOG\n${'-'.repeat(30)}\n`;
+    body += captions + '\n';
+    body += '(See attached photos)\n';
+  }
+
+  body += `\nPLAN FOR NEXT DAY\n${'-'.repeat(30)}\n`;
+  state.nextday.filter(r => r.task).forEach((r, i) => {
+    body += `${i+1}. ${r.task}`;
+    if (r.priority) body += ` [${r.priority}]`;
+    if (r.crew)     body += ` — ${r.crew}`;
+    body += '\n';
+  });
+
+  body += `\nSIGN-OFF\n${'-'.repeat(30)}\n`;
+  body += line('Submitted By', v('sigName'));
+  body += line('Time',         v('sigTime'));
+  body += line('Notes',        v('additionalNotes'));
+  body += `\n${'='.repeat(50)}\n`;
+  body += `Sent from Blydan Construction Daily Field Report Form`;
+
+  const subject = encodeURIComponent(`Daily Field Report – ${project} – ${date}`);
+  const encodedBody = encodeURIComponent(body);
+    const mailtoUrl = 'mailto:hunter@blydanbuilt.com?subject=' + subject + '&body=' + encodedBody;
+  window._mailtoUrl = mailtoUrl;
+
+  document.getElementById('page' + currentPage).classList.remove('active');
+  document.getElementById('pageSuccess').classList.add('active');
+  document.getElementById('bottomNav').style.display = 'none';
+  document.getElementById('pageIndicator').style.display = 'none';
+  document.getElementById('progressFill').style.width = '100%';
+  window.scrollTo(0, 0);
+}
+
+function openMailto() {
+  if (window._mailtoUrl) {
+    window.location.href = window._mailtoUrl;
+  }
+}
+
+function resetForm() {
+  // Reset all state
+  state.manpower = [emptyManpower(), emptyManpower(), emptyManpower()];
+  state.work     = [emptyWork(), emptyWork(), emptyWork()];
+  state.issue    = [emptyIssue()];
+  state.nextday  = [emptyNextDay(), emptyNextDay(), emptyNextDay()];
+
+  // Reset all inputs
+  document.querySelectorAll('input, textarea, select').forEach(el => {
+    if (el.type === 'date') {
+      el.value = new Date().toISOString().split('T')[0];
+    } else if (el.type === 'time') {
+      const now = new Date();
+      el.value = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+    } else if (el.tagName === 'SELECT') {
+      el.selectedIndex = 0;
+    } else {
+      el.value = '';
+    }
+  });
+
+  // Go back to page 1
+  document.getElementById('pageSuccess').classList.remove('active');
+  currentPage = 1;
+  document.getElementById('page1').classList.add('active');
+  document.getElementById('bottomNav').style.display = 'flex';
+  document.getElementById('pageIndicator').style.display = 'block';
+  renderAll();
+  updateNav();
+  window.scrollTo(0, 0);
+}
+
+// Refresh date when user returns to the tab/app (next day use)
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    const dateEl = document.getElementById('reportDate');
+    if (dateEl) dateEl.value = new Date().toISOString().split('T')[0];
+  }
+});
+
+</script>
+</body>
+</html>
